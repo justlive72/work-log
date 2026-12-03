@@ -5,63 +5,153 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>업무 기록장</title>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#2f5d50">
+<meta name="theme-color" content="#1E2A47">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
+  /* 닭부장 팔레트: 볏 빨강 · 부리 노랑 · 양복 남색 · 사무실 칸막이 회청 */
   :root{
-    --bg:#f6f4ef; --card:#ffffff; --ink:#222; --sub:#666; --line:#ddd6c8;
-    --main:#2f5d50; --main2:#e7efe9; --warn:#b5482f; --warn2:#fbeee9;
+    --comb:#D7263D; --comb-d:#B01C30; --comb-l:#FCE9EB;
+    --beak:#F5B700; --beak-l:#FFF4D1;
+    --suit:#1E2A47; --suit-2:#2E3D63; --suit-l:#E4E9F2;
+    --wall:#E9EDF3; --paper:#FFFFFF; --paper2:#F6F8FB;
+    --ink:#1B2233; --sub:#5B6475; --line:#CDD4DF;
+    --main:var(--suit); --main2:var(--suit-l); --warn:var(--comb); --warn2:var(--comb-l);
+    --head:"Jua","IBM Plex Sans KR","Malgun Gothic",sans-serif;
+    --body:"IBM Plex Sans KR","Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans-serif;
   }
   *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);
-    font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans-serif;font-size:17px;line-height:1.6}
-  header{background:var(--main);color:#fff;padding:18px 20px}
-  header h1{margin:0;font-size:24px}
-  header p{margin:4px 0 0;font-size:15px;opacity:.9}
-  main{max-width:900px;margin:0 auto;padding:16px}
-  .tabs{display:flex;gap:8px;margin:8px 0 16px}
-  .tab{flex:1;padding:14px;border:2px solid var(--main);background:#fff;color:var(--main);
-    font-size:18px;font-weight:bold;border-radius:10px;cursor:pointer}
-  .tab.on{background:var(--main);color:#fff}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
-  .step{font-weight:bold;color:var(--main);font-size:19px;margin:0 0 8px}
-  .hint{color:var(--sub);font-size:15px;margin:4px 0 10px}
-  textarea,input,select{width:100%;font-size:17px;font-family:inherit;padding:12px;border:1px solid #bbb;border-radius:8px;background:#fff}
-  textarea{min-height:180px;resize:vertical}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--wall);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.65;word-break:keep-all}
+
+  /* 머리말: 닭부장 명찰 */
+  .top{background:var(--suit);color:#fff;position:relative;overflow:hidden}
+  .top-in{max-width:880px;margin:0 auto;padding:18px 18px 14px;display:flex;gap:14px;align-items:center}
+  .mascot{flex:0 0 auto;width:74px;height:74px;filter:drop-shadow(0 3px 0 rgba(0,0,0,.25))}
+  .top h1{margin:0;font-family:var(--head);font-weight:400;font-size:32px;line-height:1.1;letter-spacing:-.5px}
+  .top p{margin:6px 0 0;font-size:15px;color:#C9D2E6}
+  .top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;
+    background:repeating-linear-gradient(90deg,var(--comb) 0 28px,var(--beak) 28px 56px)}
+
+  .syncbar{max-width:880px;margin:0 auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px 18px 0}
+  .syncbar #syncState{flex:1;min-width:200px;font-size:14px;font-weight:700;color:var(--suit);
+    background:var(--paper);border:1px solid var(--line);border-radius:999px;padding:7px 14px}
+  .syncbar .btn{padding:8px 14px;font-size:14px;border-radius:999px}
+
+  main{max-width:880px;margin:0 auto;padding:14px 18px 40px}
+
+  /* 탭: 큰 화면은 위, 휴대폰은 아래 고정 */
+  .tabs{display:flex;gap:6px;margin:6px 0 18px;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:5px}
+  .tab{flex:1;padding:11px 8px;border:0;background:transparent;color:var(--sub);font-family:var(--head);
+    font-size:19px;border-radius:10px;cursor:pointer}
+  .tab.on{background:var(--suit);color:#fff;box-shadow:inset 0 -3px 0 var(--beak)}
+
+  /* 단계 카드: 결재 순서 */
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:14px;position:relative}
+  .step{font-family:var(--head);font-weight:400;color:var(--suit);font-size:23px;margin:0 0 6px;display:flex;align-items:center;gap:10px;line-height:1.2}
+  #tab-write > .card > .step::before{content:attr(data-n);flex:0 0 auto;width:34px;height:34px;border-radius:9px;
+    background:var(--suit);color:var(--beak);display:grid;place-items:center;font-size:20px}
+  .sub-step{font-family:var(--head);font-size:19px;color:var(--suit);margin:0 0 4px}
+  .hint{color:var(--sub);font-size:15px;margin:2px 0 12px;max-width:66ch}
+
+  textarea,input,select{width:100%;font-size:17px;font-family:inherit;color:var(--ink);padding:12px 14px;
+    border:1.5px solid var(--line);border-radius:10px;background:var(--paper2)}
+  textarea{min-height:170px;resize:vertical;line-height:1.6}
+  textarea:focus,input:focus,select:focus{outline:none;border-color:var(--suit);background:#fff;box-shadow:0 0 0 3px var(--beak-l)}
   .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
   .row > *{flex:1;min-width:150px}
-  button.btn{padding:13px 16px;font-size:17px;font-weight:bold;border:none;border-radius:8px;cursor:pointer;
-    background:var(--main);color:#fff}
-  button.btn.light{background:var(--main2);color:var(--main)}
-  button.btn.red{background:var(--warn)}
-  button.btn.mic.rec{background:var(--warn);animation:blink 1s infinite}
+  label{font-weight:700;display:block;margin:12px 0 5px;font-size:15px;color:var(--suit)}
+  input[type=checkbox]{width:20px;height:20px;accent-color:var(--suit);vertical-align:-4px;margin-right:6px}
+
+  button.btn,a.btn{display:inline-block;padding:13px 16px;font-size:17px;font-weight:700;font-family:inherit;border:none;border-radius:10px;cursor:pointer;
+    background:var(--suit);color:#fff;text-align:center;text-decoration:none}
+  button.btn:hover{background:var(--suit-2)}
+  button.btn.light,a.btn.light{background:var(--suit-l);color:var(--suit)}
+  button.btn.light:hover{background:#D6DEEB}
+  button.btn.red,button.btn.save{background:var(--comb)}
+  button.btn.red:hover,button.btn.save:hover{background:var(--comb-d)}
+  button.btn.save{font-family:var(--head);font-weight:400;font-size:21px;padding:14px}
+  button.btn.mic.rec{background:var(--comb);animation:blink 1s infinite}
   @keyframes blink{50%{opacity:.6}}
-  .notice{background:var(--warn2);color:var(--warn);border-radius:8px;padding:10px 12px;font-size:15px;margin-top:10px}
-  .ok{background:var(--main2);color:var(--main);border-radius:8px;padding:10px 12px;font-size:15px;margin-top:10px}
-  .hide{display:none}
-  .rec-item{border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px;background:#fff}
-  .rec-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;cursor:pointer}
-  .rec-title{font-weight:bold;font-size:18px}
-  .tag{display:inline-block;background:var(--main2);color:var(--main);border-radius:20px;padding:2px 10px;font-size:14px;margin-right:6px}
-  .rec-body{white-space:pre-wrap;margin-top:10px;border-top:1px dashed var(--line);padding-top:10px}
-  mark{background:#ffe27a}
-  .syncbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#fff;border-bottom:1px solid var(--line);padding:10px 16px}
-  .syncbar #syncState{flex:1;min-width:200px;font-size:15px;font-weight:bold;color:var(--main)}
-  .syncbar .btn{padding:9px 12px;font-size:15px}
-  @media (max-width:600px){ body{font-size:16px} header h1{font-size:21px} main{padding:10px} .card{padding:14px} .tab{font-size:16px;padding:12px 6px} }
+  button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--beak);outline-offset:2px}
+
+  .notice{background:var(--comb-l);color:#8E1B2A;border-radius:10px;padding:10px 14px;font-size:14.5px;margin-top:12px}
+  .ok{background:var(--beak-l);color:#6B4E00;border-radius:10px;padding:10px 14px;font-size:15px;margin-top:12px;font-weight:600}
+  .hide{display:none !important}
   .small{font-size:14px;color:var(--sub)}
-  label{font-weight:bold;display:block;margin:10px 0 4px}
-  .case{display:inline-block;background:#f3e6c8;color:#7a5a12;border-radius:20px;padding:2px 10px;font-size:14px;margin-right:6px}
-  .pick{width:22px;height:22px;margin-right:8px;vertical-align:middle}
-  .caseGroup{font-weight:bold;color:#7a5a12;margin:18px 0 8px;font-size:18px}
+  mark{background:var(--beak);color:var(--ink);border-radius:3px;padding:0 2px}
+  details.faq{margin-top:14px;background:var(--paper2);border:1px dashed var(--line);border-radius:10px;padding:12px 14px}
+  details.faq summary{cursor:pointer;font-weight:700;color:var(--suit)}
+  .divider{border-top:1px dashed var(--line);margin-top:18px;padding-top:16px}
+
+  /* 저장 도장 */
+  .stamp{position:absolute;right:22px;top:14px;width:112px;height:112px;border:5px solid var(--comb);border-radius:50%;
+    color:var(--comb);font-family:var(--head);font-size:22px;line-height:1.1;display:grid;place-items:center;text-align:center;
+    transform:rotate(-14deg) scale(1.6);opacity:0;pointer-events:none;background:rgba(255,255,255,.6)}
+  .stamp::before{content:"";position:absolute;inset:6px;border:2px solid var(--comb);border-radius:50%}
+  .stamp.go{animation:stampIn 1.8s ease-out forwards}
+  @keyframes stampIn{0%{opacity:0;transform:rotate(-14deg) scale(1.7)}14%{opacity:.95;transform:rotate(-14deg) scale(.95)}
+    22%{transform:rotate(-14deg) scale(1)}75%{opacity:.9}100%{opacity:0;transform:rotate(-14deg) scale(1)}}
+
+  /* 기록 목록 */
+  .rec-item{border:1px solid var(--line);border-left:5px solid var(--suit);border-radius:10px;padding:14px 16px;margin-bottom:10px;background:var(--paper)}
+  .rec-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;cursor:pointer;align-items:center}
+  .rec-title{font-weight:700;font-size:17.5px}
+  .tag{display:inline-block;background:var(--suit-l);color:var(--suit);border-radius:6px;padding:1px 8px;font-size:13.5px;margin-right:6px;font-weight:600}
+  .case{display:inline-block;background:var(--beak-l);color:#6B4E00;border-radius:6px;padding:1px 8px;font-size:13.5px;margin-right:6px;font-weight:600}
+  .rec-body{white-space:pre-wrap;margin-top:12px;border-top:1px dashed var(--line);padding-top:12px}
+  .pick{width:22px;height:22px;margin-right:8px;vertical-align:middle;accent-color:var(--comb)}
+  .caseGroup{font-family:var(--head);color:var(--suit);margin:20px 0 8px;font-size:21px}
+
+  /* 사용법: 닭부장 한마디 */
+  .bubble{display:flex;gap:12px;align-items:flex-start;margin-bottom:6px}
+  .bubble svg{flex:0 0 auto;width:58px;height:58px}
+  .bubble p{margin:0;background:var(--beak-l);border-radius:4px 16px 16px 16px;padding:12px 16px;font-family:var(--head);font-size:19px;color:var(--suit);line-height:1.4}
+  #tab-help ol li,#tab-help ul li{margin-bottom:6px}
+
+  @media (max-width:600px){
+    body{font-size:16px}
+    .top-in{padding:14px 14px 12px}
+    .mascot{width:58px;height:58px}
+    .top h1{font-size:26px}
+    .top p{font-size:13.5px}
+    .syncbar{padding:10px 12px 0}
+    main{padding:10px 12px 104px}
+    .card{padding:16px}
+    .step{font-size:21px}
+    .tabs{position:fixed;left:0;right:0;bottom:0;margin:0;border-radius:16px 16px 0 0;border:0;border-top:1px solid var(--line);
+      padding:6px 8px calc(6px + env(safe-area-inset-bottom));z-index:20;box-shadow:0 -4px 14px rgba(30,42,71,.12)}
+    .tab{font-size:17px;padding:10px 4px}
+    .stamp{width:92px;height:92px;font-size:18px;right:12px}
+  }
+  @media (prefers-reduced-motion:reduce){ .stamp.go{animation:none;opacity:.9} button.btn.mic.rec{animation:none} }
 </style>
 </head>
 <body>
-<header>
-  <h1>📒 업무 기록장</h1>
-  <p>회의·면담·생각을 남기면, "무엇을 왜 그렇게 정했는지"가 쌓입니다.</p>
+<header class="top">
+  <div class="top-in">
+    <svg class="mascot" viewBox="0 0 100 100" aria-hidden="true">
+  <path d="M12 100 Q14 74 50 72 Q86 74 88 100 Z" fill="#2E3D63"/>
+  <path d="M40 74 L50 84 L60 74 Z" fill="#fff"/>
+  <path d="M47 80 L53 80 L56 100 L44 100 Z" fill="#D7263D"/>
+  <path d="M33 22 Q31 8 41 12 Q44 2 52 9 Q59 2 63 13 Q72 11 68 24 Z" fill="#D7263D"/>
+  <ellipse cx="50" cy="46" rx="27" ry="29" fill="#fff"/>
+  <circle cx="39" cy="42" r="9" fill="none" stroke="#1E2A47" stroke-width="3.2"/>
+  <circle cx="61" cy="42" r="9" fill="none" stroke="#1E2A47" stroke-width="3.2"/>
+  <line x1="48" y1="42" x2="52" y2="42" stroke="#1E2A47" stroke-width="3"/>
+  <circle cx="40" cy="43" r="3.6" fill="#1B2233"/><circle cx="62" cy="43" r="3.6" fill="#1B2233"/>
+  <path d="M44 53 L56 53 L50 62 Z" fill="#F5B700"/>
+  <path d="M47 61 Q50 70 53 61 Z" fill="#D7263D"/>
+</svg>
+    <div>
+      <h1>업무 기록장</h1>
+      <p>무엇을 정했는지, 왜 그렇게 정했는지 남겨 두는 곳</p>
+    </div>
+  </div>
 </header>
 <div class="syncbar">
   <span id="syncState">📵 이 기기에만 저장 중</span>
@@ -69,7 +159,7 @@
   <button class="btn light hide" id="syncBtn">🔄 지금 동기화</button>
   <button class="btn light hide" id="disconnectBtn">연결 해제</button>
 </div>
-<div id="kakaoBar" class="notice hide" style="margin:0;border-radius:0">
+<div id="kakaoBar" class="notice hide" style="max-width:880px;margin:10px auto 0">
   카카오톡 안에서는 구글 로그인이 되지 않아요. <button class="btn" id="openExt" style="padding:6px 10px;font-size:15px">크롬으로 열기</button>
 </div>
 
@@ -83,7 +173,7 @@
   <!-- 기록하기 -->
   <section id="tab-write">
     <div class="card">
-      <p class="step">1. 내용 넣기</p>
+      <p class="step" data-n="1">내용 넣기</p>
       <p class="hint">클로버노트 받아쓰기를 붙여 넣거나, 🎤 버튼을 누르고 편하게 말씀하세요.</p>
       <textarea id="raw" placeholder="예) 오늘 거래처 담당자랑 통화했는데, 납품은 다음 달로 미루기로 했어. 자재가 늦게 들어와서야. 대신 이번 주에 샘플은 먼저 보내기로 했고..."></textarea>
       <div class="row" style="margin-top:10px">
@@ -93,18 +183,18 @@
       <div class="notice">🔒 말로 입력하면 소리가 인터넷(구글)으로 전송되어 글자로 바뀝니다. 고객·상대방의 이름, 연락처, 개인 사정은 말하지 마세요.</div>
       <div id="micMsg" class="ok hide"></div>
 
-      <div style="border-top:1px dashed var(--line);margin-top:16px;padding-top:14px">
-        <p class="step" style="font-size:17px">🎙 녹음하기</p>
+      <div class="divider">
+        <p class="sub-step">🎙 녹음하기</p>
         <p class="hint">회의나 면담을 녹음해 이 컴퓨터에 파일로 저장합니다. 녹음 파일을 클로버노트 같은 받아쓰기 앱에 올린 뒤, 받아 적은 글을 위 칸에 붙여 넣으세요.</p>
         <div class="row">
           <button class="btn" id="recBtn">⏺ 녹음 시작</button>
-          <div id="recTime" style="font-size:22px;font-weight:bold;flex:0 0 auto;min-width:90px;text-align:center">00:00</div>
+          <div id="recTime" style="font-family:var(--head);font-size:26px;color:var(--suit);flex:0 0 auto;min-width:90px;text-align:center">00:00</div>
         </div>
         <div id="recOut"></div>
         <div class="notice">🙋 녹음하기 전에 상대방에게 알리고 동의를 받으세요. 녹음 파일은 저장 버튼을 눌러야 남고, 이 페이지를 닫으면 사라집니다.</div>
         <div id="recMsg" class="ok hide"></div>
-        <details style="margin-top:12px;background:#faf8f3;border:1px solid var(--line);border-radius:8px;padding:10px 12px">
-          <summary style="cursor:pointer;font-weight:bold">❔ 말로 입력은 되는데, 녹음 파일은 왜 바로 글자로 안 바뀌나요?</summary>
+        <details class="faq">
+          <summary>❔ 말로 입력은 되는데, 녹음 파일은 왜 바로 글자로 안 바뀌나요?</summary>
           <p style="margin:10px 0 6px">브라우저(크롬·엣지)에 들어 있는 음성 인식은 <b>지금 마이크로 듣고 있는 소리</b>만 글자로 바꿀 수 있어요. 이미 저장된 녹음 파일을 넣는 통로가 없습니다.</p>
           <p style="margin:6px 0">옆에 앉은 통역사가 지금 하는 말은 바로 통역해 주지만, 녹음테이프를 건네면 받지 않는 것과 같아요.</p>
           <p style="margin:6px 0">녹음 파일을 글자로 바꾸려면 받아쓰기 전문 서비스에 보내야 하는데, 이 페이지에서 직접 연결하려면 유료 서비스가 필요해요. 그래서 <b>무료인 받아쓰기 앱(클로버노트 등)에 파일을 올리는 방식</b>으로 만들었습니다.</p>
@@ -114,7 +204,7 @@
     </div>
 
     <div class="card">
-      <p class="step">2. 개인정보 가리기</p>
+      <p class="step" data-n="2">개인정보 가리기</p>
       <p class="hint">전화번호, 주민번호, 이메일, "홍길동 과장님"처럼 직함 앞 이름을 ○○○로 바꿉니다. <b>완벽하지 않으니 꼭 눈으로 한 번 더 확인하세요.</b></p>
       <label for="extraWords">추가로 가릴 단어 (쉼표로 구분)</label>
       <input id="extraWords" placeholder="예) 김영희, 행복로 123">
@@ -125,7 +215,7 @@
     </div>
 
     <div class="card">
-      <p class="step">3. AI에게 정리 맡기기</p>
+      <p class="step" data-n="3">AI에게 정리 맡기기</p>
       <p class="hint">버튼을 누르면 정리 요청문이 복사됩니다. 회사나 기관에서 허용한 AI(클로드 등) 대화창에 붙여 넣으세요.</p>
       <label for="kind">기록 종류</label>
       <select id="kind">
@@ -138,7 +228,7 @@
     </div>
 
     <div class="card">
-      <p class="step">4. 정리된 결과 저장하기</p>
+      <p class="step" data-n="4">정리된 결과 저장하기</p>
       <div class="row">
         <div><label for="date">날짜</label><input type="date" id="date"></div>
         <div><label for="title">제목</label><input id="title" placeholder="예) 거래처 납품 일정 협의"></div>
@@ -151,9 +241,10 @@
       <textarea id="result" placeholder="AI 답변을 그대로 붙여 넣으세요. AI 없이 직접 적어도 됩니다."></textarea>
       <label><input type="checkbox" id="keepRaw" style="width:auto"> 원래 내용(가린 상태)도 함께 저장</label>
       <div class="row" style="margin-top:10px">
-        <button class="btn" id="saveBtn">💾 저장하기</button>
+        <button class="btn save" id="saveBtn">💾 저장하기</button>
       </div>
       <div id="saveMsg" class="ok hide"></div>
+      <div class="stamp" id="stamp" aria-hidden="true">기록<br>완료</div>
     </div>
   </section>
 
@@ -206,6 +297,10 @@
   <!-- 사용법 -->
   <section id="tab-help" class="hide">
     <div class="card">
+      <div class="bubble">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M33 22 Q31 8 41 12 Q44 2 52 9 Q59 2 63 13 Q72 11 68 24 Z" fill="#D7263D"/><ellipse cx="50" cy="50" rx="30" ry="32" fill="#fff" stroke="#CDD4DF" stroke-width="2"/><circle cx="39" cy="46" r="9" fill="none" stroke="#1E2A47" stroke-width="3.2"/><circle cx="61" cy="46" r="9" fill="none" stroke="#1E2A47" stroke-width="3.2"/><line x1="48" y1="46" x2="52" y2="46" stroke="#1E2A47" stroke-width="3"/><circle cx="40" cy="47" r="3.6" fill="#1B2233"/><circle cx="62" cy="47" r="3.6" fill="#1B2233"/><path d="M44 57 L56 57 L50 66 Z" fill="#F5B700"/></svg>
+        <p>결정은 금방 잊혀도, 이유는 남겨 둬야 하더라고요.</p>
+      </div>
       <p class="step">5줄 사용법</p>
       <ol>
         <li>🎙로 녹음해 받아쓰기 앱에 올리거나, 받아쓴 글을 붙여 넣거나, 🎤로 말합니다.</li>
@@ -216,7 +311,7 @@
       </ol>
       <p class="step">알아 두세요</p>
       <ul>
-        <li>이 페이지는 기록을 어디에도 보내지 않습니다. 이 브라우저 안에만 저장돼요.</li>
+        <li>구글 드라이브를 연결하지 않으면 기록은 이 브라우저 안에만 저장돼요. 이 앱을 만든 사람에게는 어떤 기록도 전달되지 않아요.</li>
         <li>🎤 말로 입력은 크롬·엣지 브라우저에서, 인터넷 주소(https)로 열었을 때 잘 됩니다. 안 되면 휴대폰 키보드의 마이크로 입력해서 붙여 넣으세요.</li>
         <li>브라우저 기록을 모두 지우면 저장한 내용도 지워질 수 있으니 백업을 꼭 해 두세요.</li>
         <li>☁️ <b>구글 드라이브 연결</b>을 하면 휴대폰과 컴퓨터의 기록이 서로 맞춰집니다. 기록은 <b>내 구글 드라이브의 숨은 앱 전용 공간</b>에만 저장되고, 이 앱을 만든 사람도 볼 수 없어요. 두 기기에서 같은 구글 계정으로 연결하세요.</li>
@@ -455,7 +550,8 @@
       raw: $('keepRaw').checked ? $('raw').value.trim() : ''
     });
     show($('saveMsg'), ok ? '저장했어요. 지금까지 ' + load().length + '개의 기록이 있어요.' : '이 화면에서는 브라우저 저장이 막혀 있어요. 창을 닫기 전에 백업 파일을 내려받아 주세요.', !ok);
-    if (ok){ $('result').value = ''; $('title').value = ''; $('raw').value = ''; $('caseName').value = ''; refreshCases(); }
+    if (ok){ $('result').value = ''; $('title').value = ''; $('raw').value = ''; $('caseName').value = ''; refreshCases();
+      var st = $('stamp'); st.classList.remove('go'); void st.offsetWidth; st.classList.add('go'); }
   });
 
   // ----- 찾아보기 -----
